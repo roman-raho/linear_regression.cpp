@@ -11,7 +11,7 @@ int main()
   Dataset::Split split = data.trainTestSplit(0.8, 42);
 
   LinearRegression model(split.X_train.cols(), true);
-  std::size_t epochs = 1000;
+  std::size_t epochs = 2000;
   double alpha = 0.01;
 
   model.train(split.X_train, split.y_train, epochs, alpha);
@@ -29,6 +29,11 @@ int main()
   {
     std::cout << "pred=" << y_pred(i, 0) << " true=" << split.y_test(i, 0) << "\n";
   }
+
+  const Matrix &W = model.weights();
+  std::cout << "\nWeights (theta):\n";
+  for (std::size_t i = 0; i < W.rows(); ++i)
+    std::cout << W(i, 0) << "\n";
 
   return 0;
 }

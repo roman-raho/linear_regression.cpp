@@ -19,31 +19,61 @@ LinearRegression::LinearRegression(std::size_t n_features, bool fit_intercept)
   theta_ = Matrix(param_count, 1, 0.0);
 }
 
+// updated for performance
+
 void LinearRegression::train(const Matrix &X, const Matrix &y, std::size_t epochs, double learning_rate)
 {
   Matrix X_aug = addBias(X);
-
   std::size_t m = X_aug.rows();
+  std::size_t d = X_aug.cols();
 
-  double inv_m = 1.0 / static_cast<double>(m);
-
-  std::size_t epoch = 0;
-  while (epoch < epochs)
+  for (std::size_t epoch = 0; epoch < epochs; ++epoch)
   {
-    Matrix y_hat = X_aug.multiply(theta_);
-    Matrix residuals = y_hat.sub(y);
-    Matrix X_T = X_aug.transpose();
-    Matrix grad = X_T.multiply(residuals);
-    grad = scale(grad, inv_m);
 
-    std::size_t r = 0;
-    while (r < theta_.rows())
+    std::vector<double> grad(d, 0.0);
+    double loss = 0.0;
+
+    for (std::size_t i = 0; i < m; ++i)
     {
-      double new_val = theta_(r, 0) - learning_rate * grad(r, 0);
-      theta_(r, 0) = new_val;
-      r = r + 1;
+      const double *xi = X_aug.row_ptr(i); // memory location of contiguous row i
+      double pred = 0.0;
+      for (std::size_t j = 0; j < d; ++j)
+      {
+        pred += xi[j] * theta_(j, 0);
+      }
+
+      const double r = pred - y(i, 0);
+
+      loss += r * r;
+
+      for (std::size_t j = 0; j < d; ++j)
+      {
+        grad[j] += r * xi[j];
+      }
     }
-    epoch += 1;
+
+    const double inv_m = 1.0 / static_cast<double>(m);
+    for (std::size_t j = 0; j < d; ++j)
+    {
+      theta_(j, 0) -= learning_rate * (grad[j] * inv_m);
+    }
+    // old method that makes unnecessary copies
+    // {
+    //   Matrix y_hat = X_aug.multiply(theta_);
+    //   Matrix residuals = y_hat.sub(y);
+    //   Matrix X_T = X_aug.transpose();
+    //   Matrix grad = X_T.multiply(residuals);
+    //   grad = scale(grad, inv_m);
+
+    //   std::size_t r = 0;
+    //   while (r < theta_.rows())
+    //   {
+    //     double new_val = theta_(r, 0) - learning_rate * grad(r, 0);
+    //     theta_(r, 0) = new_val;
+    //     r = r + 1;
+    //   }
+    //   epoch += 1;
+    // }
   }
 }
 
